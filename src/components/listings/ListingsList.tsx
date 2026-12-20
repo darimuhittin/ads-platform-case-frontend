@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/redux/store";
 import ListingCard from "./ListingCard";
@@ -9,7 +9,7 @@ import { fetchListingsRequest } from "@/redux/slices/listingsSlice";
 import ListPagination from "@/components/shared/ListPagination";
 import { fetchCategories } from "@/redux/slices/categoriesSlice";
 import { fetchProvinces } from "@/redux/slices/locationsSlice";
-import { setFilters } from "@/redux/slices/listingsSlice";
+import { clearFilters, setFilters } from "@/redux/slices/listingsSlice";
 import {
   Select,
   SelectContent,
@@ -19,15 +19,29 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
-import { useSearchParams } from "next/navigation";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import ListingsListSkeleton from "./ListingsListSkeleton";
+
+const FILTER_KEYS = ["search", "category", "province", "page"] as const;
+
+/** Reads the active filters from the URL, which is their single source of truth. */
+function filtersFromSearchParams(
+  searchParams: URLSearchParams,
+): IListingFilters {
+  const filters: IListingFilters = { page: 1 };
+  const page = Number(searchParams.get("page"));
+  if (Number.isInteger(page) && page > 0) filters.page = page;
+  for (const key of ["search", "category", "province"] as const) {
+    const value = searchParams.get(key);
+    if (value) filters[key] = value;
+  }
+  return filters;
+}
+
 const ListingsList: React.FC = () => {
   const dispatch = useDispatch();
   const searchParams = useSearchParams();
-  const [paramsObject, setParamsObject] = useState<IListingFilters>({});
   const router = useRouter();
   const {
     listings,
@@ -39,65 +53,49 @@ const ListingsList: React.FC = () => {
     totalListings,
   } = useSelector((state: RootState) => state.listings);
 
+  // Fetch whenever the URL changes; the form fields edit a draft in Redux.
   useEffect(() => {
-    const page = searchParams.get("page");
-    // slug of category
-    const category = searchParams.get("category");
-    // slug of province
-    const province = searchParams.get("province");
-    const search = searchParams.get("search");
-
-    const newFilters: IListingFilters = { page: 1 };
-
-    if (page) newFilters.page = parseInt(page);
-    if (category) newFilters.category = category;
-    if (province) newFilters.province = province;
-    if (search) newFilters.search = search;
-
-    setParamsObject(newFilters);
-    dispatch(fetchListingsRequest(newFilters));
+    const activeFilters = filtersFromSearchParams(searchParams);
+    dispatch(setFilters(activeFilters));
+    dispatch(fetchListingsRequest(activeFilters));
   }, [searchParams, dispatch]);
 
   const categories = useSelector(
-    (state: RootState) => state.categories.categories
+    (state: RootState) => state.categories.categories,
   );
   const provinces = useSelector(
-    (state: RootState) => state.locations.provinces
+    (state: RootState) => state.locations.provinces,
   );
 
-  // Fetch ads on component mount
   useEffect(() => {
     dispatch(fetchCategories());
     dispatch(fetchProvinces());
   }, [dispatch]);
 
-  // Handle clear filters
-  const handleClearFilters = () => {
-    if (filters.search || filters.category || filters.province) {
-      setParamsObject({});
+  const pushFilters = (next: IListingFilters) => {
+    const params = new URLSearchParams();
+    for (const key of FILTER_KEYS) {
+      const value = next[key];
+      if (value) params.set(key, String(value));
     }
+    router.push(`/listings?${params.toString()}`);
   };
 
-  useEffect(() => {
-    const params = new URLSearchParams();
+  const applyFilters = () => pushFilters({ ...filters, page: 1 });
 
-    for (const key in paramsObject) {
-      if (paramsObject[key as keyof IListingFilters]) {
-        params.set(key, paramsObject[key as keyof IListingFilters] as string);
-      }
-    }
+  const handleClearFilters = () => {
+    dispatch(clearFilters());
+    router.push("/listings");
+  };
 
-    router.push(`/listings?${params.toString()}`);
-  }, [paramsObject, router]);
-
-  // Handle pagination
   const handlePageChange = (pageNumber: number) => {
-    setParamsObject({ ...paramsObject, page: pageNumber });
-    // Scroll to top when changing page
+    pushFilters({ ...filtersFromSearchParams(searchParams), page: pageNumber });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  console.log(filters);
+  const activeFilterCount = (
+    ["search", "category", "province"] as const
+  ).filter((key) => Boolean(filters[key])).length;
 
   if (isLoading) {
     return <ListingsListSkeleton />;
@@ -123,9 +121,7 @@ const ListingsList: React.FC = () => {
                 dispatch(setFilters({ ...filters, search: e.target.value }));
               }}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  setParamsObject({ ...paramsObject, ...filters, page: 1 });
-                }
+                if (e.key === "Enter") applyFilters();
               }}
               className="w-full"
             />
@@ -173,27 +169,16 @@ const ListingsList: React.FC = () => {
           </div>
 
           <div className="flex-0 self-end">
-            <Button
-              onClick={() =>
-                setParamsObject({ ...paramsObject, ...filters, page: 1 })
-              }
-              className="ml-2"
-            >
+            <Button onClick={applyFilters} className="ml-2">
               Apply Filters
             </Button>
           </div>
 
           {/* Clear filters */}
-          {Object.values(filters).filter((value) => value?.length > 0).length >
-            0 && (
+          {activeFilterCount > 0 && (
             <div className="flex-0 self-end">
               <Button onClick={handleClearFilters} variant="outline">
-                Clear Filters ({" "}
-                {
-                  Object.values(filters).filter((value) => value?.length > 0)
-                    .length
-                }{" "}
-                )
+                Clear Filters ({activeFilterCount})
               </Button>
             </div>
           )}
@@ -207,60 +192,28 @@ const ListingsList: React.FC = () => {
         </div>
       )}
 
-      {/* Loading state */}
-      {isLoading ? (
+      <>
+        {/* Results count */}
+        <p className="text-white mb-4">
+          {totalListings}{" "}
+          {totalListings === 1 ? "advertisement" : "advertisements"} found
+        </p>
+
+        {/* Ads grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-          {[...Array(12)].map((_, index) => (
-            <div
-              key={index}
-              className="bg-gray-800/60 border border-gray-700 rounded-lg overflow-hidden"
-            >
-              {/* Skeleton image */}
-              <Skeleton className="w-full h-48" />
-              {/* Skeleton content */}
-              <div className="p-4 space-y-3">
-                {/* Title */}
-                <Skeleton className="h-6 w-3/4" />
-                {/* Price */}
-                <Skeleton className="h-5 w-1/3" />
-                {/* Description */}
-                <div className="space-y-2">
-                  <Skeleton className="h-4 w-full" />
-                  <Skeleton className="h-4 w-full" />
-                </div>
-                {/* Footer info */}
-                <div className="pt-2 flex justify-between">
-                  <Skeleton className="h-4 w-1/4" />
-                  <Skeleton className="h-4 w-1/4" />
-                </div>
-              </div>
-            </div>
+          {listings.map((listing: Listing) => (
+            <ListingCard key={listing.id} listing={listing} />
           ))}
         </div>
-      ) : (
-        <>
-          {/* Results count */}
-          <p className="text-white mb-4">
-            {totalListings}{" "}
-            {totalListings === 1 ? "advertisement" : "advertisements"} found
-          </p>
 
-          {/* Ads grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-            {listings.map((listing: Listing) => (
-              <ListingCard key={listing.id} listing={listing} />
-            ))}
-          </div>
-
-          {/* Pagination */}
-          <ListPagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            handlePageChange={handlePageChange}
-            itemsLength={listings.length}
-          />
-        </>
-      )}
+        {/* Pagination */}
+        <ListPagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          handlePageChange={handlePageChange}
+          itemsLength={listings.length}
+        />
+      </>
     </div>
   );
 };

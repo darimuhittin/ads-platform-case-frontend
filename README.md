@@ -1,80 +1,51 @@
-# Marketplace Frontend
+# Ads Platform – Frontend
 
-A modern marketplace application for listings, developed with Next.js and Redux Saga.
+Web client for a classified ads platform: browse and search listings, filter by category and province, sign up, and post or edit your own ads with photos.
+
+Built with **Next.js 14 (App Router)**, **TypeScript**, **Redux Toolkit + Redux Saga**, **Tailwind CSS 4** and **shadcn/ui**. It talks to the NestJS API in [ads-platform-case-backend](https://github.com/darimuhittin/ads-platform-case-backend).
 
 ## Features
 
-- User authentication (login, register, email verification)
-- Listings management (create, update, delete, browse)
-- Categories management
-- Locations (provinces and districts) management
-- Image upload for listings
-- Search and filtering capabilities
+- Listing search with category, province and text filters kept in the URL, so filtered pages can be shared and the back button works.
+- Listing detail pages with a photo carousel; owners can edit or delete their listings.
+- Create and edit forms validated with **zod** + **react-hook-form**, with photo previews (max 5 photos, 5 MB each).
+- Registration, email verification, login, and automatic access-token refresh: concurrent 401 responses share a single refresh request.
+- Protected pages (`/listings/create`, `/listings/edit/*`, `/my-listings`, `/profile`) redirect to login when signed out.
+- Skeleton loading states and toast notifications.
 
-## Tech Stack
-
-- Next.js 14+ (React framework)
-- TypeScript
-- Redux Toolkit for state management
-- Redux Saga for side effects
-- Axios for API requests
-- Tailwind CSS for styling
-
-## Backend API
-
-This frontend connects to a NestJS backend API running on `http://localhost:8000` with the following endpoints:
-
-- **Authentication**: `/auth/*` - Register, login, verify email, refresh token, logout
-- **User Profile**: `/users/profile` - Get user profile information
-- **Listings**: `/listings/*` - CRUD operations for listings, image upload
-- **Categories**: `/categories/*` - CRUD operations for categories
-- **Locations**: `/locations/*` - CRUD operations for provinces and districts
-
-## Getting Started
-
-1. Clone the repository
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Ensure that the backend API is running at `http://localhost:8000`
-4. Start the development server:
-   ```bash
-   npm run dev
-   ```
-5. Open [http://localhost:3000](http://localhost:3000) in your browser
-
-## State Management
-
-The application uses Redux Toolkit with Redux Saga for state management:
-
-- **Auth**: Manages user authentication state
-- **Listings**: Manages listings data and operations
-- **Categories**: Manages categories data and operations
-- **Locations**: Manages provinces and districts data and operations
-
-## Project Structure
+## Structure
 
 ```
 src/
-├── app/                  # Main application code
-│   ├── components/       # Reusable UI components
-│   ├── redux/            # Redux state management
-│   │   ├── slices/       # Redux slices for each feature
-│   │   ├── sagas/        # Redux Sagas for async operations
-│   │   └── store.ts      # Redux store configuration
-│   ├── services/         # API services
-│   ├── types/            # TypeScript type definitions
-│   └── utils/            # Utility functions
+├── app/            # routes (App Router)
+├── components/     # auth, layout, listings, shared, ui (shadcn)
+├── hooks/          # useListingForm
+├── redux/          # store, slices and sagas per feature (auth, listings, categories, locations)
+├── services/       # apiClient (axios + token refresh), navigation helper for sagas
+├── schemas/        # zod schemas
+├── lib/            # config and helpers
+└── types/          # API and entity types
 ```
 
-## Development
+Side effects (API calls, navigation) live in sagas; components dispatch actions and read state through selectors.
 
-- Run in development mode: `npm run dev`
-- Build for production: `npm run build`
-- Start production server: `npm start`
-- Run linting: `npm run lint`
+## Running locally
 
-## License
+Start the [backend](https://github.com/darimuhittin/ads-platform-case-backend) first (it listens on port 8000), then:
 
-MIT
+```bash
+cp .env.example .env.local
+npm install
+npm run dev          # http://localhost:3000
+```
+
+| Variable | Default | Description |
+|---|---|---|
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | Backend base URL |
+
+Other scripts: `npm run build`, `npm run start`, `npm run lint`.
+
+## Notes
+
+- Tokens are kept in `localStorage` to keep the case simple; a production setup would use httpOnly cookies.
+- In development the API returns the email verification token, so registering takes you straight to the verification page instead of waiting for an email.

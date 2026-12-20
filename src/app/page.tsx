@@ -7,12 +7,12 @@ import { RootState } from "@/redux/store";
 import { fetchListingsRequest } from "@/redux/slices/listingsSlice";
 import { fetchCategories } from "@/redux/slices/categoriesSlice";
 import ListingCard from "@/components/listings/ListingCard";
-import { Listing } from "@/types";
+import { Listing } from "@/types/entities/listing";
 
 export default function Home() {
   const dispatch = useDispatch();
   const { listings, isLoading, error } = useSelector(
-    (state: RootState) => state.listings
+    (state: RootState) => state.listings,
   );
   const { isAuthenticated } = useSelector((state: RootState) => state.auth);
   const { categories } = useSelector((state: RootState) => state.categories);

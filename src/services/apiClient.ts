@@ -9,7 +9,6 @@ import {
   LoginRequest,
   RegisterRequest,
   RegisterResponse,
-  TokenRefreshRequest,
   UserProfile,
   ApiResponse,
   ApiResponseMultiple,
@@ -17,9 +16,8 @@ import {
 import { Listing } from "@/types/entities/listing";
 import { Category } from "@/types/entities/category";
 import { Province } from "@/types/entities/province";
-import { District } from "@/types/entities/district";
 
-const API_URL = "http://localhost:8000";
+import { API_URL } from "@/lib/config";
 
 class ApiClient {
   private client: AxiosInstance;
@@ -46,7 +44,7 @@ class ApiClient {
         }
         return config;
       },
-      (error) => Promise.reject(error)
+      (error) => Promise.reject(error),
     );
 
     // Response interceptor for handling token refresh
@@ -85,9 +83,8 @@ class ApiClient {
             localStorage.setItem("refreshToken", tokenData.refreshToken);
 
             // Retry the original request with new token
-            originalRequest.headers[
-              "Authorization"
-            ] = `Bearer ${tokenData.accessToken}`;
+            originalRequest.headers["Authorization"] =
+              `Bearer ${tokenData.accessToken}`;
             return this.client(originalRequest);
           } catch (refreshError) {
             this.refreshPromise = null; // Reset promise on error
@@ -102,7 +99,7 @@ class ApiClient {
         }
 
         return Promise.reject(error);
-      }
+      },
     );
   };
 
@@ -110,8 +107,10 @@ class ApiClient {
   register = async (data: RegisterRequest): Promise<RegisterResponse> => {
     const response = await this.client.post<RegisterResponse>(
       "/auth/register",
-      data
+      data,
     );
+    // The API only returns the token outside production, where no email is
+    // sent; jump straight to the verification page in that case.
     if (response.data.verificationToken) {
       window.location.href = `/register/verify/${response.data.verificationToken}`;
     }
@@ -126,32 +125,22 @@ class ApiClient {
   };
 
   verifyEmail = async (
-    token: string
+    token: string,
   ): Promise<ApiResponse<{ message: string }>> => {
     const response = await this.client.get<ApiResponse<{ message: string }>>(
-      `/auth/verify/${token}`
+      `/auth/verify/${token}`,
     );
     return response.data;
   };
 
-  refreshToken = async (
-    data: TokenRefreshRequest
-  ): Promise<ApiResponse<AuthResponse>> => {
-    const response = await this.client.post<ApiResponse<AuthResponse>>(
-      "/auth/refresh-token",
-      data
-    );
-    return response.data;
-  };
-
-  logout = async (): Promise<ApiResponse<{ message: string }>> => {
-    const response = await this.client.post<ApiResponse<{ message: string }>>(
-      "/auth/logout"
-    );
-    // Clear tokens
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("refreshToken");
-    return response.data;
+  logout = async (): Promise<void> => {
+    try {
+      await this.client.post("/auth/logout");
+    } finally {
+      // Sign out locally even if the server call fails.
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("refreshToken");
+    }
   };
 
   // User Endpoints
@@ -162,25 +151,22 @@ class ApiClient {
 
   // Listings Endpoints
   getListings = async (params?: {
-    categoryId?: string;
-    provinceId?: string;
-    districtId?: string;
+    category?: string;
+    province?: string;
+    district?: string;
     search?: string;
     page?: number;
     limit?: number;
-    userId?: string;
   }): Promise<ApiResponseMultiple<Listing>> => {
     const response = await this.client.get<ApiResponseMultiple<Listing>>(
       "/listings",
-      { params }
+      { params },
     );
     return response.data;
   };
 
-  getListingBySlug = async (slug: string): Promise<ApiResponse<Listing>> => {
-    const response = await this.client.get<ApiResponse<Listing>>(
-      `/listings/slug/${slug}`
-    );
+  getListingBySlug = async (slug: string): Promise<Listing> => {
+    const response = await this.client.get<Listing>(`/listings/slug/${slug}`);
     return response.data;
   };
 
@@ -201,169 +187,29 @@ class ApiClient {
     });
     return response.data;
   };
-  deleteListing = async (
-    id: string
-  ): Promise<ApiResponse<{ message: string }>> => {
-    const response = await this.client.delete<ApiResponse<{ message: string }>>(
-      `/listings/${id}`
-    );
-    return response.data;
-  };
 
-  uploadListingImage = async (
-    listingId: string,
-    image: File
-  ): Promise<ApiResponse<Listing>> => {
-    const formData = new FormData();
-    formData.append("image", image);
-
-    const response = await this.client.post<ApiResponse<Listing>>(
-      `/listings/${listingId}/images`,
-      formData,
-      {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-      }
-    );
-    return response.data;
-  };
-
-  deleteListingImage = async (
-    listingId: string,
-    index: number
-  ): Promise<ApiResponse<Listing>> => {
-    const response = await this.client.delete<ApiResponse<Listing>>(
-      `/listings/${listingId}/images/${index}`
-    );
-    return response.data;
+  deleteListing = async (id: string): Promise<void> => {
+    await this.client.delete(`/listings/${id}`);
   };
 
   // Categories Endpoints
   getCategories = async (): Promise<ApiResponseMultiple<Category>> => {
-    const response = await this.client.get<ApiResponseMultiple<Category>>(
-      "/categories"
-    );
-    return response.data;
-  };
-
-  getCategoryById = async (id: string): Promise<ApiResponse<Category>> => {
-    const response = await this.client.get<ApiResponse<Category>>(
-      `/categories/${id}`
-    );
-    return response.data;
-  };
-
-  createCategory = async (data: Category): Promise<ApiResponse<Category>> => {
-    const response = await this.client.post<ApiResponse<Category>>(
-      "/categories",
-      data
-    );
-    return response.data;
-  };
-
-  updateCategory = async (
-    id: string,
-    data: Category
-  ): Promise<ApiResponse<Category>> => {
-    const response = await this.client.patch<ApiResponse<Category>>(
-      `/categories/${id}`,
-      data
-    );
-    return response.data;
-  };
-
-  deleteCategory = async (
-    id: string
-  ): Promise<ApiResponse<{ message: string }>> => {
-    const response = await this.client.delete<ApiResponse<{ message: string }>>(
-      `/categories/${id}`
-    );
+    const response =
+      await this.client.get<ApiResponseMultiple<Category>>("/categories");
     return response.data;
   };
 
   // Locations Endpoints
   getProvinces = async (): Promise<ApiResponseMultiple<Province>> => {
     const response = await this.client.get<ApiResponseMultiple<Province>>(
-      "/locations/provinces"
-    );
-    return response.data;
-  };
-
-  getProvinceById = async (id: string): Promise<ApiResponse<Province>> => {
-    const response = await this.client.get<ApiResponse<Province>>(
-      `/locations/provinces/${id}`
-    );
-    return response.data;
-  };
-
-  getDistrictById = async (id: string): Promise<ApiResponse<District>> => {
-    const response = await this.client.get<ApiResponse<District>>(
-      `/locations/districts/${id}`
-    );
-    return response.data;
-  };
-
-  createProvince = async (data: Province): Promise<ApiResponse<Province>> => {
-    const response = await this.client.post<ApiResponse<Province>>(
       "/locations/provinces",
-      data
-    );
-    return response.data;
-  };
-
-  createDistrict = async (data: District): Promise<ApiResponse<District>> => {
-    const response = await this.client.post<ApiResponse<District>>(
-      "/locations/districts",
-      data
-    );
-    return response.data;
-  };
-
-  updateProvince = async (
-    id: string,
-    data: Province
-  ): Promise<ApiResponse<Province>> => {
-    const response = await this.client.patch<ApiResponse<Province>>(
-      `/locations/provinces/${id}`,
-      data
-    );
-    return response.data;
-  };
-
-  updateDistrict = async (
-    id: string,
-    data: District
-  ): Promise<ApiResponse<District>> => {
-    const response = await this.client.patch<ApiResponse<District>>(
-      `/locations/districts/${id}`,
-      data
-    );
-    return response.data;
-  };
-
-  deleteProvince = async (
-    id: string
-  ): Promise<ApiResponse<{ message: string }>> => {
-    const response = await this.client.delete<ApiResponse<{ message: string }>>(
-      `/locations/provinces/${id}`
-    );
-    return response.data;
-  };
-
-  deleteDistrict = async (
-    id: string
-  ): Promise<ApiResponse<{ message: string }>> => {
-    const response = await this.client.delete<ApiResponse<{ message: string }>>(
-      `/locations/districts/${id}`
     );
     return response.data;
   };
 
   getMyListings = async (): Promise<ApiResponseMultiple<Listing>> => {
-    const response = await this.client.get<ApiResponseMultiple<Listing>>(
-      `/listings/my`
-    );
+    const response =
+      await this.client.get<ApiResponseMultiple<Listing>>(`/listings/my`);
     return response.data;
   };
 }

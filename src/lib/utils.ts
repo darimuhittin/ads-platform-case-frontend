@@ -1,20 +1,20 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { API_URL } from "./config";
+
+const UPLOADED_IMAGE_PREFIX = "real:";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function getImageUrl(url: string) {
-  if (url.startsWith("real:")) {
-    return "http://localhost:8000/uploads/" + url.split("real:")[1];
+/**
+ * Listings store uploaded photos as "real:<file>" (served by the API) and
+ * seeded photos as absolute URLs.
+ */
+export function getImageUrl(image: string) {
+  if (image.startsWith(UPLOADED_IMAGE_PREFIX)) {
+    return `${API_URL}/uploads/${image.slice(UPLOADED_IMAGE_PREFIX.length)}`;
   }
-  return url;
-}
-
-export function getImageIdFromUrl(url: string) {
-  if (url.startsWith("real:")) {
-    return url.split("real:")[1];
-  }
-  return url;
+  return image;
 }

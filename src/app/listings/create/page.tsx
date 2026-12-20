@@ -1,5 +1,7 @@
 import React from "react";
 import ListingForm from "@/components/listings/ListingForm";
+import ListingFormSkeleton from "@/components/listings/ListingFormSkeleton";
+import RequireAuth from "@/components/auth/RequireAuth";
 
 export default function CreateListing() {
   return (
@@ -14,7 +16,9 @@ export default function CreateListing() {
         </p>
       </div>
 
-      <ListingForm />
+      <RequireAuth fallback={<ListingFormSkeleton />}>
+        <ListingForm />
+      </RequireAuth>
     </div>
   );
 }

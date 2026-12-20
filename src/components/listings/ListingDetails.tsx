@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useRouter } from "next/navigation";
 
 import { RootState } from "@/redux/store";
 import Link from "next/link";
@@ -39,12 +38,11 @@ interface AdDetailsProps {
 
 const ListingDetails: React.FC<AdDetailsProps> = ({ slug }) => {
   const dispatch = useDispatch();
-  const router = useRouter();
   const { selectedListing, selectedListingLoading, error } = useSelector(
-    (state: RootState) => state.listings
+    (state: RootState) => state.listings,
   );
   const { user, isAuthenticated } = useSelector(
-    (state: RootState) => state.auth
+    (state: RootState) => state.auth,
   );
 
   // Fetch ad details on component mount
@@ -78,31 +76,37 @@ const ListingDetails: React.FC<AdDetailsProps> = ({ slug }) => {
   // Handle delete ad
   const handleDeleteAd = () => {
     if (selectedListing?.id) {
-      dispatch(deleteListingRequest(selectedListing.id));
-      router.push("/my-listings");
-    } else {
-      console.log("No id found");
+      // The saga navigates away only after the API confirms the delete.
+      dispatch(
+        deleteListingRequest({
+          id: selectedListing.id,
+          redirectTo: "/my-listings",
+        }),
+      );
     }
   };
 
   const [carouselApi, setCarouselApi] = useState<CarouselApi>();
 
   useEffect(() => {
-    if (carouselApi) {
-      carouselApi.on("init", () => {
-        carouselApi.scrollTo(0);
-      });
-    }
+    if (!carouselApi) return;
+    const scrollToStart = () => carouselApi.scrollTo(0);
+    carouselApi.on("init", scrollToStart);
+    return () => {
+      carouselApi.off("init", scrollToStart);
+    };
   }, [carouselApi]);
 
   const [slideInView, setSlideInView] = useState(0);
 
   useEffect(() => {
-    if (carouselApi) {
-      carouselApi.on("slidesInView", () => {
-        setSlideInView(carouselApi.slidesInView()?.[0] || 0);
-      });
-    }
+    if (!carouselApi) return;
+    const updateSlide = () =>
+      setSlideInView(carouselApi.slidesInView()?.[0] || 0);
+    carouselApi.on("slidesInView", updateSlide);
+    return () => {
+      carouselApi.off("slidesInView", updateSlide);
+    };
   }, [carouselApi]);
 
   // Check if current user is the owner of the ad
@@ -222,7 +226,7 @@ const ListingDetails: React.FC<AdDetailsProps> = ({ slug }) => {
                           />
                         </div>
                       </CarouselItem>
-                    )
+                    ),
                   )}
                 </CarouselContent>
                 <CarouselPrevious className="left-4 bg-black/50 backdrop-blur-sm hover:bg-black/80 border-neutral-700 transition-all" />

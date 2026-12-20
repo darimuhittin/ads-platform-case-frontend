@@ -1,33 +1,27 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { RootState } from "@/redux/store";
 import { logoutRequest } from "@/redux/slices/authSlice";
 import { Button } from "@/components/ui/button";
-import {
-  LayoutGrid,
-  Plus,
-  LogOut
-} from "lucide-react";
+import RequireAuth from "@/components/auth/RequireAuth";
+import { LayoutGrid, Plus, LogOut } from "lucide-react";
 
-export default function Profile() {
+function Profile() {
   const router = useRouter();
   const dispatch = useDispatch();
-  const { isAuthenticated, user } = useSelector(
-    (state: RootState) => state.auth
-  );
-
+  const { user } = useSelector((state: RootState) => state.auth);
 
   const handleLogout = () => {
     dispatch(logoutRequest());
     router.push("/");
   };
 
-  if (!isAuthenticated || !user) {
-    return null; // Don't render anything while redirecting
+  if (!user) {
+    return null;
   }
 
   return (
@@ -38,7 +32,9 @@ export default function Profile() {
 
       <div className="bg-gradient-to-b from-navy-800 to-navy-900 text-gray-100">
         <div className="mb-8">
-          <h2 className="text-xl font-semibold mb-4 text-white/80  border-b border-gray-700 pb-2">Account Information</h2>
+          <h2 className="text-xl font-semibold mb-4 text-white/80  border-b border-gray-700 pb-2">
+            Account Information
+          </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="bg-navy-700  rounded-lg shadow-md">
               <p className="text-primary-300 text-sm mb-1">Email Address</p>
@@ -47,14 +43,22 @@ export default function Profile() {
             <div className="bg-navy-700  rounded-lg shadow-md">
               <p className="text-primary-300 text-sm mb-1">Account Created</p>
               <p className="font-medium text-white">
-                {user.createdAt ? new Date(user.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : "Invalid Date"}
+                {user.createdAt
+                  ? new Date(user.createdAt).toLocaleDateString("en-US", {
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric",
+                    })
+                  : "Invalid Date"}
               </p>
             </div>
           </div>
         </div>
 
         <div className="mb-8">
-          <h2 className="text-xl font-semibold mb-4 text-white/80  border-b border-gray-700 pb-2">Quick Links</h2>
+          <h2 className="text-xl font-semibold mb-4 text-white/80  border-b border-gray-700 pb-2">
+            Quick Links
+          </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Link
               href="/my-listings"
@@ -74,7 +78,9 @@ export default function Profile() {
         </div>
 
         <div>
-          <h2 className="text-xl font-semibold mb-4 text-white/80  border-b border-gray-700 pb-2">Account Actions</h2>
+          <h2 className="text-xl font-semibold mb-4 text-white/80  border-b border-gray-700 pb-2">
+            Account Actions
+          </h2>
           <div>
             <Button
               onClick={handleLogout}
@@ -87,5 +93,13 @@ export default function Profile() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ProfilePage() {
+  return (
+    <RequireAuth>
+      <Profile />
+    </RequireAuth>
   );
 }

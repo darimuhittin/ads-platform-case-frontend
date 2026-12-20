@@ -6,43 +6,48 @@ import { useRouter } from "next/navigation";
 import { RootState } from "@/redux/store";
 import ListingForm from "@/components/listings/ListingForm";
 import ListingFormSkeleton from "@/components/listings/ListingFormSkeleton";
+import RequireAuth from "@/components/auth/RequireAuth";
 import { fetchListingRequest } from "@/redux/slices/listingsSlice";
 
-interface EditAdPageProps {
+interface EditListingPageProps {
   params: {
     slug: string;
   };
 }
 
-export default function EditAdPage({ params }: EditAdPageProps) {
+function EditListing({ slug }: { slug: string }) {
   const router = useRouter();
+  const dispatch = useDispatch();
   const { user } = useSelector((state: RootState) => state.auth);
   const { selectedListing } = useSelector((state: RootState) => state.listings);
 
-  const adSlug = params.slug;
-  const dispatch = useDispatch();
+  // selectedListing may still hold the previously viewed listing.
+  const listing = selectedListing?.slug === slug ? selectedListing : null;
+  const isOwner = Boolean(listing && user && listing.user.id === user.id);
 
-  // Redirect if not the owner of this ad
   useEffect(() => {
-    if (selectedListing && user && selectedListing.user.id !== user.id) {
-      router.push(`/listings/${adSlug}`);
+    dispatch(fetchListingRequest(slug));
+  }, [dispatch, slug]);
+
+  useEffect(() => {
+    if (listing && !isOwner) {
+      router.replace(`/listings/${slug}`);
     }
-  }, [selectedListing, user, adSlug, router]);
+  }, [listing, isOwner, slug, router]);
 
-  useEffect(() => {
-    dispatch(fetchListingRequest(adSlug));
-  }, [dispatch, adSlug]);
-  if (!selectedListing) {
-    return (
-      <div className="container mx-auto">
-        <ListingFormSkeleton />
-      </div>
-    );
+  if (!listing || !isOwner) {
+    return <ListingFormSkeleton />;
   }
 
+  return <ListingForm listing={listing} />;
+}
+
+export default function EditListingPage({ params }: EditListingPageProps) {
   return (
     <div className="container mx-auto py-10 px-4">
-      <ListingForm listing={selectedListing} />
+      <RequireAuth fallback={<ListingFormSkeleton />}>
+        <EditListing slug={params.slug} />
+      </RequireAuth>
     </div>
   );
 }

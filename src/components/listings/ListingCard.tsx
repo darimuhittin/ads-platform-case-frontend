@@ -27,8 +27,6 @@ const ListingCard: React.FC<IProps> = ({ listing }) => {
   const router = useRouter();
   const dispatch = useDispatch();
   const { user } = useSelector((state: RootState) => state.auth);
-  console.log("USER ID : ", user?.id);
-  console.log("LISTING USER ID ", listing.user.id);
   const isOwner = user?.id === listing.user?.id;
 
   // Format date
@@ -61,7 +59,7 @@ const ListingCard: React.FC<IProps> = ({ listing }) => {
   };
 
   const handleDeleteAd = () => {
-    dispatch(deleteListingRequest(listing.id));
+    dispatch(deleteListingRequest({ id: listing.id }));
   };
 
   if (!listing) return null;

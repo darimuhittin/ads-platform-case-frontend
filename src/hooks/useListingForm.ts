@@ -6,16 +6,17 @@ import { ListingFormValues, listingSchema } from "../schemas/listing";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, UseFormReturn } from "react-hook-form";
 import { useDispatch } from "react-redux";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Listing } from "@/types/entities/listing";
 import { fetchCategories } from "../redux/slices/categoriesSlice";
 import { fetchProvinces } from "../redux/slices/locationsSlice";
 
 const MAX_IMAGES = 5;
-const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
+// Must match the backend upload limit.
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
 const useListingForm = (
-  listing?: Listing
+  listing?: Listing,
 ): {
   form: UseFormReturn<ListingFormValues>;
   onSubmit: (values: ListingFormValues) => void;
@@ -24,15 +25,14 @@ const useListingForm = (
   imagePreviews: string[];
 } => {
   const [imagePreviews, setImagePreviews] = useState<string[]>(
-    listing?.images || []
+    listing?.images || [],
   );
   const [addedImages, setAddedImages] = useState<{ file: File; url: string }[]>(
-    []
+    [],
   );
   const [removedImages, setRemovedImages] = useState<string[]>([]);
-  const [createdObjectUrls, setCreatedObjectUrls] = useState<string[]>([]);
-
-  console.log("imagePreviews", imagePreviews);
+  // Blob URLs created for previews; revoked when the form unmounts.
+  const objectUrls = useRef<Set<string>>(new Set());
 
   const dispatch = useDispatch();
 
@@ -50,10 +50,9 @@ const useListingForm = (
   });
 
   useEffect(() => {
+    const urls = objectUrls.current;
     return () => {
-      createdObjectUrls.forEach((url) => {
-        URL.revokeObjectURL(url);
-      });
+      urls.forEach((url) => URL.revokeObjectURL(url));
     };
   }, []);
 
@@ -96,7 +95,7 @@ const useListingForm = (
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
       if (file.size > MAX_FILE_SIZE) {
-        alert(`File ${file.name} is too large. Max size is 5MB.`);
+        alert(`File ${file.name} is too large. Max size is 5 MB.`);
         continue;
       }
 
@@ -107,7 +106,7 @@ const useListingForm = (
 
       const url = URL.createObjectURL(file);
       newFiles.push({ file, url });
-      setCreatedObjectUrls((old) => [...old, url]);
+      objectUrls.current.add(url);
       newPreviews.push(url);
     }
 
@@ -116,44 +115,23 @@ const useListingForm = (
   };
 
   const removeImage = (image: string) => {
-    const imageToRemove = image;
+    setImagePreviews((old) => old.filter((preview) => preview !== image));
 
-    if (imageToRemove.startsWith("blob:")) {
-      URL.revokeObjectURL(imageToRemove);
+    if (image.startsWith("blob:")) {
+      // A new, not yet uploaded file: just drop it.
+      URL.revokeObjectURL(image);
+      objectUrls.current.delete(image);
+      setAddedImages((old) => old.filter(({ url }) => url !== image));
+    } else {
+      // An image already saved on the listing: ask the API to delete it.
+      setRemovedImages((old) => [...old, image]);
     }
-    setRemovedImages((old) => [...old, imageToRemove]);
-
-    setImagePreviews((old) => old.filter((image) => image !== imageToRemove));
-
-    setAddedImages((old) =>
-      old.filter(({ url }) => {
-        return !imageToRemove.includes(url);
-      })
-    );
   };
 
   useEffect(() => {
     dispatch(fetchCategories());
     dispatch(fetchProvinces());
   }, [dispatch]);
-
-  useEffect(() => {
-    console.log("imagePreviews", imagePreviews);
-  }, [imagePreviews]);
-
-  useEffect(() => {
-    console.log("removedImages", removedImages);
-  }, [removedImages]);
-
-  useEffect(() => {
-    return () => {
-      imagePreviews.forEach((preview) => {
-        if (preview.startsWith("blob:")) {
-          URL.revokeObjectURL(preview);
-        }
-      });
-    };
-  }, [imagePreviews]);
 
   return { form, onSubmit, handleImageChange, removeImage, imagePreviews };
 };

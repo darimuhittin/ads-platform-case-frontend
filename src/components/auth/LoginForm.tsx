@@ -30,7 +30,7 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 const LoginForm: React.FC = () => {
   const dispatch = useDispatch();
   const { isLoading, loginError } = useSelector(
-    (state: RootState) => state.auth
+    (state: RootState) => state.auth,
   );
 
   const form = useForm<LoginFormValues>({
@@ -42,7 +42,6 @@ const LoginForm: React.FC = () => {
   });
 
   const onSubmit = (values: LoginFormValues) => {
-    console.log(values);
     dispatch(loginRequest(values));
   };
 

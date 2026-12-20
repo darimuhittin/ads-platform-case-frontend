@@ -18,13 +18,6 @@ import {
   deleteListingRequest,
   deleteListingSuccess,
   deleteListingFailure,
-  uploadListingImageRequest,
-  uploadListingImageSuccess,
-  uploadListingImageFailure,
-  deleteListingImageRequest,
-  deleteListingImageSuccess,
-  deleteListingImageFailure,
-  // My Listings
   fetchMyListingsRequest,
   fetchMyListingsSuccess,
   fetchMyListingsFailure,
@@ -40,19 +33,17 @@ function* fetchListingsWorker(
     districtId?: string;
     search?: string;
     userId?: string;
-  }>
+  }>,
 ) {
   try {
     const response = yield call(apiClient.getListings, action.payload);
-    console.log(response);
     yield put(fetchListingsSuccess(response));
   } catch (error) {
-    console.log(error);
     const axiosError = error as AxiosError<{ message: string }>;
     yield put(
       fetchListingsFailure(
-        axiosError.response?.data?.message || "Failed to fetch listings"
-      )
+        axiosError.response?.data?.message || "Failed to fetch listings",
+      ),
     );
   }
 }
@@ -65,8 +56,8 @@ function* fetchListingWorker(action: PayloadAction<string>) {
     const axiosError = error as AxiosError<{ message: string }>;
     yield put(
       fetchListingFailure(
-        axiosError.response?.data?.message || "Failed to fetch listing"
-      )
+        axiosError.response?.data?.message || "Failed to fetch listing",
+      ),
     );
   }
 }
@@ -80,8 +71,8 @@ function* createListingWorker(action: PayloadAction<FormData>) {
     const axiosError = error as AxiosError<{ message: string }>;
     yield put(
       createListingFailure(
-        axiosError.response?.data?.message || "Failed to create listing"
-      )
+        axiosError.response?.data?.message || "Failed to create listing",
+      ),
     );
   }
 }
@@ -90,12 +81,10 @@ function* updateListingWorker(
   action: PayloadAction<{
     id: string;
     data: FormData;
-  }>
+  }>,
 ) {
   try {
     const { id, data }: { id: string; data: FormData } = action.payload;
-    console.log("Here update :", data.get("newImages"));
-    console.log("DATA HERE : 1", data);
     const response = yield call(apiClient.updateListing, id, data);
     yield put(updateListingSuccess(response));
     yield call(navigate, `/listings/${response.slug}`);
@@ -103,68 +92,28 @@ function* updateListingWorker(
     const axiosError = error as AxiosError<{ message: string }>;
     yield put(
       updateListingFailure(
-        axiosError.response?.data?.message || "Failed to update listing"
-      )
+        axiosError.response?.data?.message || "Failed to update listing",
+      ),
     );
   }
 }
 
-function* deleteListingWorker(action: PayloadAction<string>) {
+function* deleteListingWorker(
+  action: PayloadAction<{ id: string; redirectTo?: string }>,
+) {
   try {
-    yield call(apiClient.deleteListing, action.payload);
-    yield put(deleteListingSuccess(action.payload));
+    const { id, redirectTo } = action.payload;
+    yield call(apiClient.deleteListing, id);
+    yield put(deleteListingSuccess(id));
+    if (redirectTo) {
+      yield call(navigate, redirectTo);
+    }
   } catch (error) {
     const axiosError = error as AxiosError<{ message: string }>;
     yield put(
       deleteListingFailure(
-        axiosError.response?.data?.message || "Failed to delete listing"
-      )
-    );
-  }
-}
-
-function* uploadListingImageWorker(
-  action: PayloadAction<{
-    listingId: string;
-    image: File;
-  }>
-) {
-  try {
-    const { listingId, image } = action.payload;
-    yield call(apiClient.uploadListingImage, listingId, image);
-
-    // Refetch the listing to get the updated images
-    const response = yield call(apiClient.getListingBySlug, listingId);
-    yield put(uploadListingImageSuccess(response));
-  } catch (error) {
-    const axiosError = error as AxiosError<{ message: string }>;
-    yield put(
-      uploadListingImageFailure(
-        axiosError.response?.data?.message || "Failed to upload image"
-      )
-    );
-  }
-}
-
-function* deleteListingImageWorker(
-  action: PayloadAction<{
-    listingId: string;
-    index: number;
-  }>
-) {
-  try {
-    const { listingId, index } = action.payload;
-    yield call(apiClient.deleteListingImage, listingId, index);
-
-    // Refetch the listing to get the updated images
-    const response = yield call(apiClient.getListingBySlug, listingId);
-    yield put(deleteListingImageSuccess(response));
-  } catch (error) {
-    const axiosError = error as AxiosError<{ message: string }>;
-    yield put(
-      deleteListingImageFailure(
-        axiosError.response?.data?.message || "Failed to delete image"
-      )
+        axiosError.response?.data?.message || "Failed to delete listing",
+      ),
     );
   }
 }
@@ -172,14 +121,13 @@ function* deleteListingImageWorker(
 function* fetchMyListingsWorker() {
   try {
     const response = yield call(apiClient.getMyListings);
-    console.log(response);
     yield put(fetchMyListingsSuccess(response.items));
   } catch (error) {
     const axiosError = error as AxiosError<{ message: string }>;
     yield put(
       fetchMyListingsFailure(
-        axiosError.response?.data?.message || "Failed to fetch my listings"
-      )
+        axiosError.response?.data?.message || "Failed to fetch my listings",
+      ),
     );
   }
 }
@@ -192,8 +140,6 @@ export function* listingsSaga() {
     takeLatest(createListingRequest.type, createListingWorker),
     takeLatest(updateListingRequest.type, updateListingWorker),
     takeLatest(deleteListingRequest.type, deleteListingWorker),
-    takeLatest(uploadListingImageRequest.type, uploadListingImageWorker),
-    takeLatest(deleteListingImageRequest.type, deleteListingImageWorker),
     takeLatest(fetchMyListingsRequest.type, fetchMyListingsWorker),
   ]);
 }

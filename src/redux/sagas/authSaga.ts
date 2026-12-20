@@ -31,14 +31,12 @@ import { navigate } from "@/services/navigationHelper";
 function* loginWorker(action: PayloadAction<LoginCredentials>) {
   try {
     const response = yield call(apiClient.login, action.payload);
-    console.log("HERE RESPONSE LOGIN: ", response);
     yield put(loginSuccess(response));
     navigate("/");
   } catch (error) {
     const axiosError = error as AxiosError<{ message: string }>;
-    console.log("HERE ERROR LOGIN: ", axiosError);
     yield put(
-      loginFailure(axiosError.response?.data?.message || "Login failed")
+      loginFailure(axiosError.response?.data?.message || "Login failed"),
     );
   }
 }
@@ -51,21 +49,20 @@ function* registerWorker(action: PayloadAction<RegisterCredentials>) {
     const axiosError = error as AxiosError<{ message: string }>;
     yield put(
       registerFailure(
-        axiosError.response?.data?.message || "Registration failed"
-      )
+        axiosError.response?.data?.message || "Registration failed",
+      ),
     );
   }
 }
 
 function* logoutWorker() {
   try {
-    console.log("HERE LOGOUT WORKER");
     yield call(apiClient.logout);
     yield put(logoutSuccess());
   } catch (error) {
     const axiosError = error as AxiosError<{ message: string }>;
     yield put(
-      logoutFailure(axiosError.response?.data?.message || "Logout failed")
+      logoutFailure(axiosError.response?.data?.message || "Logout failed"),
     );
   }
 }
@@ -78,8 +75,8 @@ function* fetchUserProfileWorker() {
     const axiosError = error as AxiosError<{ message: string }>;
     yield put(
       fetchUserProfileFailure(
-        axiosError.response?.data?.message || "Failed to fetch user profile"
-      )
+        axiosError.response?.data?.message || "Failed to fetch user profile",
+      ),
     );
   }
 }
@@ -92,8 +89,8 @@ function* verifyEmailWorker(action: PayloadAction<string>) {
     const axiosError = error as AxiosError<{ message: string }>;
     yield put(
       verifyEmailFailure(
-        axiosError.response?.data?.message || "Email verification failed"
-      )
+        axiosError.response?.data?.message || "Email verification failed",
+      ),
     );
   }
 }
@@ -113,8 +110,8 @@ function* initAuthWorker() {
     yield put(
       initAuthFailure(
         axiosError.response?.data?.message ||
-          "Failed to initialize authentication"
-      )
+          "Failed to initialize authentication",
+      ),
     );
   }
 }

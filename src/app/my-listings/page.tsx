@@ -6,13 +6,14 @@ import Link from "next/link";
 import { RootState } from "@/redux/store";
 import { fetchMyListingsRequest } from "@/redux/slices/listingsSlice";
 import ListingCard from "@/components/listings/ListingCard";
-import { Listing } from "@/types";
+import { Listing } from "@/types/entities/listing";
+import RequireAuth from "@/components/auth/RequireAuth";
 
-export default function MyListings() {
+function MyListings() {
   const dispatch = useDispatch();
   const { isAuthenticated } = useSelector((state: RootState) => state.auth);
   const { myListings, isLoading, error } = useSelector(
-    (state: RootState) => state.listings
+    (state: RootState) => state.listings,
   );
 
   // Fetch ads on component mount
@@ -21,10 +22,6 @@ export default function MyListings() {
       dispatch(fetchMyListingsRequest());
     }
   }, [dispatch, isAuthenticated]);
-
-  if (!isAuthenticated) {
-    return null; // Don't render anything while redirecting
-  }
 
   return (
     <div className="container mx-auto py-10 px-4">
@@ -60,5 +57,13 @@ export default function MyListings() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function MyListingsPage() {
+  return (
+    <RequireAuth>
+      <MyListings />
+    </RequireAuth>
   );
 }

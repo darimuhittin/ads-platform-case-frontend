@@ -63,7 +63,7 @@ const listingsSlice = createSlice({
 
     fetchListingsSuccess: (
       state,
-      action: PayloadAction<ApiResponseMultiple<Listing>>
+      action: PayloadAction<ApiResponseMultiple<Listing>>,
     ) => {
       state.isLoading = false;
       state.listings = action.payload.items;
@@ -114,7 +114,7 @@ const listingsSlice = createSlice({
       _: PayloadAction<{
         id: string;
         data: FormData;
-      }>
+      }>,
     ) => {
       state.updateListingLoading = true;
       state.updateListingError = null;
@@ -122,7 +122,7 @@ const listingsSlice = createSlice({
     updateListingSuccess: (state, action: PayloadAction<Listing>) => {
       state.updateListingLoading = false;
       state.listings = state.listings.map((listing) =>
-        listing.id === action.payload.id ? action.payload : listing
+        listing.id === action.payload.id ? action.payload : listing,
       );
       if (state.selectedListing?.id === action.payload.id) {
         state.selectedListing = action.payload;
@@ -136,17 +136,20 @@ const listingsSlice = createSlice({
     },
 
     // Delete listing
-    deleteListingRequest: (state, _: PayloadAction<string>) => {
+    deleteListingRequest: (
+      state,
+      _action: PayloadAction<{ id: string; redirectTo?: string }>,
+    ) => {
       state.deleteListingLoading = true;
       state.deleteListingError = null;
     },
     deleteListingSuccess: (state, action: PayloadAction<string>) => {
       state.deleteListingLoading = false;
       state.listings = state.listings.filter(
-        (listing) => listing.id !== action.payload
+        (listing) => listing.id !== action.payload,
       );
       state.myListings = state.myListings.filter(
-        (listing) => listing.id !== action.payload
+        (listing) => listing.id !== action.payload,
       );
       state.totalListings -= 1;
       if (state.selectedListing?.id === action.payload) {
@@ -159,48 +162,6 @@ const listingsSlice = createSlice({
       state.deleteListingLoading = false;
       state.deleteListingError = action.payload;
       toast.error("Failed to delete listing");
-    },
-
-    // Upload listing image
-    uploadListingImageRequest: (state) => {
-      state.isLoading = true;
-      state.error = null;
-    },
-    uploadListingImageSuccess: (state, action: PayloadAction<Listing>) => {
-      state.isLoading = false;
-      state.listings = state.listings.map((listing) =>
-        listing.id === action.payload.id ? action.payload : listing
-      );
-      if (state.selectedListing?.id === action.payload.id) {
-        state.selectedListing = action.payload;
-      }
-      toast.success("Listing image uploaded successfully");
-    },
-    uploadListingImageFailure: (state, action: PayloadAction<string>) => {
-      state.isLoading = false;
-      state.error = action.payload;
-      toast.error("Failed to upload listing image");
-    },
-
-    // Delete listing image
-    deleteListingImageRequest: (state) => {
-      state.isLoading = true;
-      state.error = null;
-    },
-    deleteListingImageSuccess: (state, action: PayloadAction<Listing>) => {
-      state.isLoading = false;
-      state.listings = state.listings.map((listing) =>
-        listing.id === action.payload.id ? action.payload : listing
-      );
-      if (state.selectedListing?.id === action.payload.id) {
-        state.selectedListing = action.payload;
-      }
-      toast.success("Listing image deleted successfully");
-    },
-    deleteListingImageFailure: (state, action: PayloadAction<string>) => {
-      state.isLoading = false;
-      state.error = action.payload;
-      toast.error("Failed to delete listing image");
     },
 
     // Reset selected listing
@@ -222,7 +183,7 @@ const listingsSlice = createSlice({
         search?: string;
         page?: number;
         limit?: number;
-      }>
+      }>,
     ) => {
       state.filters = { ...state.filters, ...action.payload };
     },
@@ -249,12 +210,6 @@ export const {
   deleteListingRequest,
   deleteListingSuccess,
   deleteListingFailure,
-  uploadListingImageRequest,
-  uploadListingImageSuccess,
-  uploadListingImageFailure,
-  deleteListingImageRequest,
-  deleteListingImageSuccess,
-  deleteListingImageFailure,
   resetSelectedListing,
   clearError,
   setFilters,

@@ -17,7 +17,7 @@ export default function VerifyEmail() {
   const token = params.token as string;
   useEffect(() => {
     dispatch(verifyEmailRequest(token));
-  }, [token]);
+  }, [dispatch, token]);
 
   useEffect(() => {
     if (!isLoading && !error) {
